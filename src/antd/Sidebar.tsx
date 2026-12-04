@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Button, Input, Modal } from 'antd'
+import { useMemo, useState } from 'react'
+import { DeleteOutlined, EditOutlined, SettingOutlined } from '@ant-design/icons'
 import { Conversations } from '@ant-design/x'
+import { App, Button, Input, Modal } from 'antd'
 import { useTranslate } from '../i18n/index.js'
 import { groupSessions } from '../services/chat/sessionGroups.js'
 import {
@@ -11,37 +12,67 @@ import {
   useChatStore,
 } from '../services/chat/store.js'
 import { openSettings } from '../components/settings/settingsDialogState.js'
-import { showToast } from '../components/base/toastState.js'
+import { useStyle } from './styles.js'
 
+/**
+ * 会话侧边栏：品牌名 + 开启新对话 + 按时间分组的会话列表（右键重命名 / 删除）+ 底部设置。
+ * 移动端放在抽屉里，选中会话或新建后调用 close 收起。
+ */
 export function Sidebar({ close }: { close: () => void }) {
   const t = useTranslate()
+  const { styles } = useStyle()
+  const { modal } = App.useApp()
   const sessions = useChatStore((s) => s.sessions)
   const activeId = useChatStore((s) => s.activeId)
-  const [edit, setEdit] = useState<{ id: string; title: string; deleting: boolean } | null>(null)
-  const [pending, setPending] = useState(false)
-  const items = groupSessions(sessions, Date.now(), t).flatMap((group) =>
-    group.sessions.map((s) => ({
-      key: s.id,
-      label: s.title || t('untitledChat'),
-      group: group.label,
-    }))
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null)
+  const items = useMemo(
+    () =>
+      groupSessions(sessions, Date.now(), t).flatMap((group) =>
+        group.sessions.map((session) => ({
+          key: session.id,
+          label: session.title || t('untitledChat'),
+          group: group.label,
+        }))
+      ),
+    [sessions, t]
   )
+
+  const confirmDelete = (id: string) =>
+    modal.confirm({
+      title: t('deleteSessionModalContentTitle'),
+      content: t('deleteSessionWithFilesDescription'),
+      okText: t('delete'),
+      okButtonProps: { danger: true },
+      cancelText: t('cancel'),
+      async onOk() {
+        if (!(await removeSession(id))) {
+          throw new Error(t('sessionDeleteFailed'))
+        }
+      },
+    })
+
   return (
-    <nav className="ax-nav">
-      <strong className="ax-brand">DeepSeek</strong>
+    <nav className={styles.side}>
+      <div className={styles.logo}>
+        <span>{t('appName')}</span>
+      </div>
       <Button
+        className={styles.newChat}
         type="primary"
+        shape="round"
+        size="large"
         block
         onClick={() => {
           newChat()
           close()
         }}
       >
-        ＋ {t('newChat')}
+        + {t('newChat')}
       </Button>
       <Conversations
-        items={items}
+        className={styles.conversations}
         groupable
+        items={items}
         activeKey={activeId ?? ''}
         onActiveChange={(id) => {
           selectSession(id)
@@ -49,62 +80,60 @@ export function Sidebar({ close }: { close: () => void }) {
         }}
         menu={(item) => ({
           items: [
-            { key: 'rename', label: t('sessionItemMenuRenameOption') },
-            { key: 'delete', label: t('delete'), danger: true },
+            { key: 'rename', label: t('sessionItemMenuRenameOption'), icon: <EditOutlined /> },
+            { key: 'delete', label: t('delete'), icon: <DeleteOutlined />, danger: true },
           ],
-          onClick: ({ key }) =>
-            setEdit({
-              id: item.key,
-              title: sessions.find((s) => s.id === item.key)?.title ?? '',
-              deleting: key === 'delete',
-            }),
+          onClick: ({ key }) => {
+            if (key === 'delete') {
+              void confirmDelete(item.key)
+            } else {
+              setRenaming({ id: item.key, title: String(item.label ?? '') })
+            }
+          },
         })}
       />
-      <Button
-        block
-        onClick={() => {
-          close()
-          openSettings('general')
-        }}
-      >
-        {t('settings')}
-      </Button>
+      <div className={styles.sideFooter}>
+        <Button
+          type="text"
+          icon={<SettingOutlined />}
+          onClick={() => {
+            close()
+            openSettings('general')
+          }}
+        >
+          {t('settings')}
+        </Button>
+      </div>
       <Modal
-        open={!!edit}
-        title={t(edit?.deleting ? 'deleteSessionModalContentTitle' : 'sessionItemMenuRenameOption')}
-        okText={t(edit?.deleting ? 'delete' : 'confirm')}
+        open={!!renaming}
+        title={t('sessionItemMenuRenameOption')}
+        okText={t('confirm')}
         cancelText={t('cancel')}
-        confirmLoading={pending}
-        okButtonProps={{ danger: edit?.deleting, disabled: !edit?.deleting && !edit?.title.trim() }}
-        onCancel={() => !pending && setEdit(null)}
-        onOk={async () => {
-          if (!edit || pending) {
-            return
+        okButtonProps={{ disabled: !renaming?.title.trim() }}
+        destroyOnHidden
+        onCancel={() => setRenaming(null)}
+        onOk={() => {
+          if (renaming) {
+            renameSession(renaming.id, renaming.title.trim())
           }
-          if (edit.deleting) {
-            setPending(true)
-            try {
-              if (!(await removeSession(edit.id))) {
-                showToast(t('sessionDeleteFailed'))
-              }
-            } finally {
-              setPending(false)
-            }
-          } else {
-            renameSession(edit.id, edit.title.trim())
-          }
-          setEdit(null)
+          setRenaming(null)
         }}
       >
-        {edit?.deleting
-          ? t('deleteSessionWithFilesDescription')
-          : edit && (
-              <Input
-                aria-label={t('sessionItemMenuRenameOption')}
-                value={edit.title}
-                onChange={(e) => setEdit({ ...edit, title: e.target.value })}
-              />
-            )}
+        {renaming && (
+          <Input
+            autoFocus
+            value={renaming.title}
+            aria-label={t('sessionItemMenuRenameOption')}
+            onChange={(e) => setRenaming({ ...renaming, title: e.target.value })}
+            onPressEnter={(e) => {
+              if (renaming.title.trim()) {
+                renameSession(renaming.id, renaming.title.trim())
+                setRenaming(null)
+              }
+              e.preventDefault()
+            }}
+          />
+        )}
       </Modal>
     </nav>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Button, Space } from 'antd'
+import { SearchOutlined, ThunderboltFilled, UploadOutlined } from '@ant-design/icons'
 import { Sender } from '@ant-design/x'
+import { Button, Flex, Tooltip } from 'antd'
 import { useTranslate } from '../i18n/index.js'
 import { setThinking, setSearch, useSettings } from '../services/settings.js'
 import {
@@ -22,9 +23,15 @@ import { useVoiceInput } from '../components/chatInput/useVoiceInput.js'
 import { VoiceButton } from '../components/chatInput/VoiceButton.js'
 import { useFileDrop, DragMask } from '../components/chatInput/DragMask.js'
 import { stopReadAloud } from '../services/speech/readAloud.js'
+import { useStyle } from './styles.js'
 
+/**
+ * 输入区：附件预览 + Sender（圆角描边卡片，底部一行工具开关与发送按钮）。
+ * 参考 UI 中工具行在输入框内部，这里用 Sender footer 实现。
+ */
 export function Composer({ id }: { id: string | null }) {
   const t = useTranslate()
+  const { styles } = useStyle()
   const input = useRef<HTMLInputElement>(null)
   const draft = useDrafts((s) => s.drafts.get(id) ?? EMPTY_DRAFT)
   const ready = useUploads((s) => !!prepareDraftMessage(draft, s.tasks))
@@ -81,49 +88,66 @@ export function Composer({ id }: { id: string | null }) {
         loading={busy}
         onCancel={() => id && stopReply(id)}
         placeholder={t('chatInputPlaceholderChat')}
+        autoSize={{ minRows: 2, maxRows: 8 }}
         onPasteFile={(_, files) => attach(Array.from(files))}
         actions={(_, info) =>
           busy ? (
             <info.components.LoadingButton />
           ) : (
-            <info.components.SendButton disabled={!ready || importing || voice.status !== 'idle'} />
+            <info.components.SendButton disabled={!ready} />
           )
         }
+        footer={() => (
+          <Flex justify="space-between" align="center" gap="small">
+            <Flex gap={2} align="center" wrap="wrap">
+              <Tooltip title={t('thinkingSwitch')}>
+                <Button
+                  size="small"
+                  type="text"
+                  aria-pressed={thinking}
+                  className={thinking ? 'ax-tool-active' : undefined}
+                  icon={<ThunderboltFilled />}
+                  onClick={() => setThinking(!thinking)}
+                >
+                  {t('thinkingSwitch')}
+                </Button>
+              </Tooltip>
+              <Tooltip title={t('search')}>
+                <Button
+                  size="small"
+                  type="text"
+                  aria-pressed={search}
+                  className={search ? 'ax-tool-active' : undefined}
+                  icon={<SearchOutlined />}
+                  onClick={() => setSearch(!search)}
+                >
+                  {t('search')}
+                </Button>
+              </Tooltip>
+              <Tooltip title={t('uploadFile')}>
+                <Button
+                  size="small"
+                  type="text"
+                  icon={<UploadOutlined />}
+                  aria-label={t('uploadFile')}
+                  disabled={importing}
+                  onClick={() => ensureApiKey() && input.current?.click()}
+                />
+              </Tooltip>
+              <VoiceButton
+                {...voice}
+                disabled={!voice.available || importing}
+                onClick={() => {
+                  if (voice.status !== 'idle' || ensureApiKey()) {
+                    void voice.toggle()
+                  }
+                }}
+              />
+            </Flex>
+            <span className={styles.keyboard}>Enter 发送 · Shift+Enter 换行</span>
+          </Flex>
+        )}
       />
-      <Space wrap size={6} className="ax-tools">
-        <Button
-          size="small"
-          aria-pressed={thinking}
-          type={thinking ? 'primary' : 'default'}
-          onClick={() => setThinking(!thinking)}
-        >
-          {t('thinkingSwitch')}
-        </Button>
-        <Button
-          size="small"
-          aria-pressed={search}
-          type={search ? 'primary' : 'default'}
-          onClick={() => setSearch(!search)}
-        >
-          {t('search')}
-        </Button>
-        <Button
-          size="small"
-          disabled={importing}
-          onClick={() => ensureApiKey() && input.current?.click()}
-        >
-          {t('uploadFile')}
-        </Button>
-        <VoiceButton
-          {...voice}
-          disabled={!voice.available || importing}
-          onClick={() => {
-            if (voice.status !== 'idle' || ensureApiKey()) {
-              void voice.toggle()
-            }
-          }}
-        />
-      </Space>
       <input
         ref={input}
         type="file"

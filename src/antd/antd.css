@@ -1,0 +1,51 @@
+/* antd 版界面：覆盖 Ant Design X 组件的默认外观，使其贴近参考 UI */
+
+/* 输入区：描边圆角卡片，工具行放在卡片底部 */
+.ax-composer .ant-sender.ant-sender {
+  border: 1px solid #e5e6eb;
+  border-radius: 16px;
+  box-shadow: none;
+  background: #fff;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.ax-composer .ant-sender.ant-sender:focus-within {
+  border-color: #4864d9;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+[data-ds-dark-theme] .ax-composer .ant-sender.ant-sender {
+  border-color: #3a3d45;
+  background: #1d1e22;
+}
+
+[data-ds-dark-theme] .ax-composer .ant-sender.ant-sender:focus-within {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.ax-composer .ant-sender-content {
+  align-items: flex-end;
+}
+
+.ax-composer .ant-sender-input {
+  font-size: 15px;
+  line-height: 1.6;
+  resize: none;
+}
+
+/* 工具开关开启时使用品牌色弱化底 */
+.ax-tool-active.ant-btn {
+  color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+
+/* 会话列表：圆角条目、紧凑间距 */
+.ant-conversations .ant-conversations-item {
+  border-radius: 8px;
+}
+
+.ant-conversations .ant-conversations-item-active {
+  font-weight: 500;
+}
