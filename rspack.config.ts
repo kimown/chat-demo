@@ -29,7 +29,7 @@ export const createConfig = ({
   devServer,
 }: ConfigOptions = {}): Configuration => ({
   mode: dev ? 'development' : 'production',
-  entry: { main: './src/main.tsx', antd: './src/antd/main.tsx' },
+  entry: './src/main.tsx',
   output: {
     path: path.resolve(root, 'dist'),
     // 运行时按当前脚本地址推导资源路径，file:// 下异步 chunk、字体都按相对位置加载
@@ -76,14 +76,6 @@ export const createConfig = ({
   plugins: [
     // 经典 defer 脚本支持 file:// 页面的资源加载
     new rspack.HtmlRspackPlugin({
-      chunks: ['main'],
-      template: './src/index.html',
-      scriptLoading: 'defer',
-      meta: { 'application-version': version },
-    }),
-    new rspack.HtmlRspackPlugin({
-      filename: 'antd.html',
-      chunks: ['antd'],
       template: './src/index.html',
       scriptLoading: 'defer',
       meta: { 'application-version': version },
