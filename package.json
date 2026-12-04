@@ -7,17 +7,19 @@
   "type": "module",
   "scripts": {
     "dev": "rspack serve -c rspack.config.ts",
-    "build": "rm -rf dist && NODE_ENV=production rspack build -c rspack.config.ts",
+    "build": "NODE_ENV=production rspack build -c rspack.config.ts",
     "type": "tsc -p tsconfig.json",
     "lint": "oxlint src rspack.config.ts",
     "format": "oxfmt --write ."
   },
   "dependencies": {
+    "@ant-design/x": "^2.10.0",
     "@types/katex": "^0.16.5",
     "@types/mdast": "~4.0.3",
     "@types/prismjs": "^1.26.1",
     "@types/react": "~18.3.1",
     "@types/react-dom": "~18.3.0",
+    "antd": "^6.7.2",
     "clsx": "2.1.1",
     "fflate": "0.8.3",
     "idb": "8.0.3",

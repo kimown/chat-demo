@@ -29,7 +29,7 @@ export const createConfig = ({
   devServer,
 }: ConfigOptions = {}): Configuration => ({
   mode: dev ? 'development' : 'production',
-  entry: './src/main.tsx',
+  entry: { main: './src/main.tsx', antd: './src/antd/main.tsx' },
   output: {
     path: path.resolve(root, 'dist'),
     // 运行时按当前脚本地址推导资源路径，file:// 下异步 chunk、字体都按相对位置加载
@@ -39,7 +39,7 @@ export const createConfig = ({
     cssFilename: 'static/css/[name].[contenthash:8].css',
     cssChunkFilename: 'static/css/async/[name].[contenthash:8].css',
     assetModuleFilename: 'static/media/[name].[contenthash:8][ext]',
-    clean: true,
+    clean: { keep: (asset) => path.basename(asset) === 'app.tsx' },
   },
   devtool: dev ? 'cheap-module-source-map' : false,
   // 开发模式预编译异步模块，保持首次加载代码高亮和公式时的页面状态
@@ -77,6 +77,14 @@ export const createConfig = ({
     // 经典 defer 脚本支持 file:// 页面的资源加载
     new rspack.HtmlRspackPlugin({
       template: './src/index.html',
+      chunks: ['main'],
+      scriptLoading: 'defer',
+      meta: { 'application-version': version },
+    }),
+    new rspack.HtmlRspackPlugin({
+      filename: 'antd.html',
+      template: './src/index.html',
+      chunks: ['antd'],
       scriptLoading: 'defer',
       meta: { 'application-version': version },
     }),
