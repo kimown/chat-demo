@@ -13,11 +13,13 @@
     "format": "oxfmt --write ."
   },
   "dependencies": {
+    "@ant-design/x": "^1.6.1",
     "@types/katex": "^0.16.5",
     "@types/mdast": "~4.0.3",
     "@types/prismjs": "^1.26.1",
     "@types/react": "~18.3.1",
     "@types/react-dom": "~18.3.0",
+    "antd": "^5.29.3",
     "clsx": "2.1.1",
     "fflate": "0.8.3",
     "idb": "8.0.3",

@@ -1,0 +1,89 @@
+.ax-frame {
+  display: flex;
+  position: fixed;
+  inset: var(--app-viewport-top, 0px) 0 auto;
+  height: var(--app-viewport-height, 100dvh);
+}
+.ax-side {
+  width: 256px;
+  flex: none;
+  border-inline-end: 1px solid var(--scroll-color);
+  background: var(--dsw-alias-bg-base);
+}
+.ax-nav {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 16px 16px;
+}
+.ax-brand {
+  font-size: 22px;
+  letter-spacing: -0.8px;
+}
+.ax-nav .ant-conversations {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.ax-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.ax-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--scroll-color);
+}
+.ax-header strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ax-center {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+}
+.ax-home,
+.ax-main footer {
+  box-sizing: border-box;
+  width: min(100%, 790px);
+  margin-inline: auto;
+  padding: 16px 20px;
+}
+.ax-home .ant-welcome {
+  margin-bottom: 20px;
+}
+.ax-tools {
+  margin-top: 10px;
+}
+.ax-main footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--dsw-alias-bg-base);
+}
+.ax-main small {
+  display: block;
+  text-align: center;
+  color: var(--dsw-alias-label-secondary);
+  margin-top: 8px;
+}
+.ax-messages {
+  box-sizing: border-box;
+  min-height: 0;
+  flex: 1;
+  padding: 16px max(20px, calc((100% - 750px) / 2));
+  overflow-y: auto;
+}
+.ax-messages .ant-bubble-content-wrapper {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
