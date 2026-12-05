@@ -29,9 +29,9 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 
 ## Features
 
-- Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches.
-- Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
-- Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
+- Multiple conversations with renaming, and deletion; edit prompts, regenerate replies, and switch between message branches.
+- Streaming replies and reasoning output; stop generation or continue eligible replies.
+- Use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
 
@@ -55,7 +55,17 @@ Settings → Data → Delete all chats clears all local conversations, original 
 
 [rspack.config.ts](rspack.config.ts) uses `https://api.deepseek.com` by default. Use `createConfig({ apiOrigin, devServer })` to customize the API origin and development server proxy.
 
-Chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. Speech features use ASR / TTS endpoints. Requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. Supported attachment formats are determined by server-side validation.
+Chat uses OpenAI-compatible Chat Completions exclusively, with `deepseek-flash` as the default model. Speech uses ASR / TTS endpoints.
+
+### OpenAI-compatible text chat
+
+Optionally customize the API origin and model at build time:
+
+```sh
+API_ORIGIN=https://api.example.com/v1 CHAT_MODEL=my-model pnpm build
+```
+
+The same variables work with `pnpm dev`. Chat mode uses Bearer authentication, `/models` and `/chat/completions` under the v1 base URL. It supports streaming text and `reasoning_content`; attachments are rejected, and proprietary search, link reading, automatic titles are not sent. The latest reminder is merged into the system message, and the DeepSeek thinking control is forwarded (other providers must support or tolerate this extension). Speech still requires the original speech endpoints. The model override applies to both UI model choices. Use a CORS-enabled API and a separate site origin to isolate history and credentials. 
 
 ```text
 src/
