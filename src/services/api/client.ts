@@ -1,3 +1,4 @@
+import { useSettings } from '../settings.js'
 import { translate, type TranslationMessage } from '../../i18n/index.js'
 import { chatRequest, chatEvents } from './chatCompletions.js'
 import { readServerSentEvents } from './sse.js'
@@ -10,9 +11,10 @@ import type {
 } from './types.js'
 
 /** 构建期 API 地址，默认 https://api.deepseek.com；本地开发支持开发服务器代理 */
-export const API_ORIGIN = __API_ORIGIN__
-/** Chat Completions API base URL */
-const CHAT_BASE_URL = API_ORIGIN.endsWith('/v1') ? API_ORIGIN : `${API_ORIGIN}/v1`
+export const getApiBaseUrl = (baseUrl = useSettings.getState().baseUrl) => {
+  const origin = baseUrl || __API_ORIGIN__
+  return origin.endsWith('/v1') ? origin : `${origin}/v1`
+}
 
 export type ApiErrorKind =
   /** 非 2xx 响应 */
@@ -81,8 +83,12 @@ export const request = async (url: string, init: RequestInit): Promise<Response>
 }
 
 /** 用 GET /models 校验 API Key（不产生费用） */
-export const verifyApiKey = async (apiKey: string, signal?: AbortSignal): Promise<void> => {
-  await request(`${CHAT_BASE_URL}/models`, {
+export const verifyApiKey = async (
+  apiKey: string,
+  baseUrl: string,
+  signal?: AbortSignal
+): Promise<void> => {
+  await request(`${getApiBaseUrl(baseUrl)}/models`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${apiKey}` },
     signal,
@@ -117,7 +123,7 @@ export async function* streamMessage(
   signal: AbortSignal
 ): AsyncGenerator<MessageStreamEvent> {
   if (hasFile(body)) throw new ApiError('protocol', 'Attachments are not supported by text chat')
-  const response = await request(`${CHAT_BASE_URL}/chat/completions`, {
+  const response = await request(`${getApiBaseUrl()}/chat/completions`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
