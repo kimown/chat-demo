@@ -12,7 +12,7 @@ export const useApiKeyEditor = () => {
   const apiKey = useSettings((state) => state.apiKey)
   const [editing, setEditing] = useState(false)
   const form = useApiKeyForm(() => setEditing(false))
-  return { apiKey, editing, setEditing, form, showInput: !apiKey || editing }
+  return { apiKey, editing, setEditing, form, showInput: !apiKey || editing || form.urlChanged }
 }
 
 type ApiKeyEditor = ReturnType<typeof useApiKeyEditor>
@@ -26,8 +26,24 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
   return (
     <div className={styles.cell}>
       <div className={styles.apiKey}>
+        <label htmlFor="api-base-url" className={styles.label}>
+          {t('baseUrlStart')}
+        </label>
+        <div className={styles.apiKeyInput}>
+          <input
+            id="api-base-url"
+            type="url"
+            placeholder={__API_ORIGIN__ || '/v1'}
+            autoComplete="off"
+            spellCheck={false}
+            disabled={form.verifying}
+            value={form.baseUrl}
+            onChange={(event) => form.setBaseUrl(event.target.value)}
+          />
+        </div>
+        {!form.validUrl && <div className={styles.error}>{t('baseUrlInvalid')}</div>}
         <div className={styles.label}>{t('apiKeyStart')}</div>
-        {apiKey && !editing ? (
+        {apiKey && !showInput ? (
           <div className={styles.apiKeySaved}>
             <span className={styles.apiKeyMask}>{'*'.repeat(apiKey.length)}</span>
             <IconButton
@@ -45,7 +61,8 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
               autoComplete="off"
               spellCheck={false}
               // 移动端打开设置时不弹键盘，点编辑后才聚焦
-              autoFocus={!isMobile || editing}
+              autoFocus={(!isMobile && !form.urlChanged) || editing}
+              disabled={form.verifying}
               value={form.value}
               onChange={(event) => form.setValue(event.target.value)}
               onKeyDown={(event) => {
@@ -66,7 +83,7 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
                 <button
                   type="button"
                   className={styles.confirm}
-                  disabled={form.verifying}
+                  disabled={form.verifying || !form.validUrl}
                   // 保持输入框焦点
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => void form.submit()}
@@ -90,7 +107,7 @@ export const ApiKeyConfirm = ({ editor: { showInput, form } }: { editor: ApiKeyE
     <button
       type="button"
       className={styles.mobileConfirm}
-      disabled={form.verifying}
+      disabled={form.verifying || !form.validUrl}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => void form.submit()}
     >

@@ -29,9 +29,9 @@ pnpm build
 
 ## 功能
 
-- 多会话、自动标题、重命名与删除；编辑提问、重新生成和切换消息分支。
-- 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
-- 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
+- 多会话、重命名与删除；编辑提问、重新生成和切换消息分支。
+- 流式回答、深度思考内容展示；支持停止和符合条件的继续生成。
+- 语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
 - Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
 
@@ -55,7 +55,17 @@ API Key 和设置保存在浏览器 localStorage，会话及附件原件保存�
 
 [rspack.config.ts](rspack.config.ts) 默认连接 `https://api.deepseek.com`。`createConfig({ apiOrigin, devServer })` 支持自定义 API 地址和开发服务器代理。
 
-聊天默认使用 `deepseek-flash`，通过 Anthropic 兼容的 Messages / Files API 通信；语音使用 ASR / TTS 接口。请求使用搜索、链接阅读、标题和 `latest_reminder` 等扩展，接入服务需支持相应能力。附件实际支持的格式以服务端校验为准。
+聊天仅使用 OpenAI 兼容 Chat Completions API，默认模型为 `deepseek-flash`；语音使用 ASR / TTS 接口。
+
+### OpenAI 兼容文本聊天
+
+可通过构建环境变量自定义 API 地址和模型：
+
+```sh
+API_ORIGIN=https://api.example.com/v1 CHAT_MODEL=my-model pnpm build
+```
+
+`pnpm dev` 同样支持这些变量。Chat 模式使用 Bearer 鉴权、v1 下的 `/models` 和 `/chat/completions`，支持流式文本及 `reasoning_content`。不支持附件，且不发送专有搜索、链接阅读、自动标题参数。最新提醒合并到 system 消息，并转发 DeepSeek 的 thinking 开关（其他服务需支持或兼容该扩展）。语音仍依赖原有语音接口。模型覆盖值适用于界面的两个模型选项。API 需支持跨域，建议使用独立站点源隔离历史和密钥。
 
 ```text
 src/
